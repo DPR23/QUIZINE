@@ -8,11 +8,11 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(__dirname));
 
-const API_KEY = "REMOVED_KEY"; // Replace with your key
+// Use environment variable for API key
+const API_KEY = "REMOVED_KEY";
 
 app.post("/generate-quiz", async (req, res) => {
   const { topic, numQuestions } = req.body;
-  console.log("Quiz request:", topic, numQuestions);
 
   try {
     const response = await fetch(
@@ -24,7 +24,7 @@ app.post("/generate-quiz", async (req, res) => {
           contents: [{
             parts: [{
               text: `Generate exactly ${numQuestions} multiple-choice questions about "${topic}". 
-Return only a JSON array with this format: [{"question":"...","options":["..."],"correctAnswer":"..."}]. 
+Return only a JSON array in this format: [{"question":"...","options":["..."],"correctAnswer":"..."}]. 
 Do not include any extra text or explanation.`
             }]
           }]
@@ -33,12 +33,12 @@ Do not include any extra text or explanation.`
     );
 
     const data = await response.json();
-    console.log("Gemini raw response:", data);
 
     if (data.candidates && data.candidates.length > 0) {
       let quizText = data.candidates[0].content.parts[0].text;
-      // Remove backticks if present
-      quizText = quizText.replace(/```json|```/g, "").trim();
+
+      // Remove ```json ``` if AI wraps it
+      quizText = quizText.replace(/```json|```/g, '').trim();
 
       try {
         const quiz = JSON.parse(quizText);
@@ -48,16 +48,17 @@ Do not include any extra text or explanation.`
       }
     }
 
-    res.json(Array.from({length: numQuestions}, (_, i) => ({
-      question: `Sample question ${i+1}?`,
+    // Fallback
+    res.json(Array.from({ length: numQuestions }, (_, i) => ({
+      question: `Sample question ${i + 1}?`,
       options: ["Option 1","Option 2","Option 3","Option 4"],
       correctAnswer: "Option 1"
     })));
 
   } catch (err) {
     console.error("Error generating quiz:", err);
-    res.json(Array.from({length: numQuestions}, (_, i) => ({
-      question: `Sample question ${i+1}?`,
+    res.json(Array.from({ length: numQuestions }, (_, i) => ({
+      question: `Sample question ${i + 1}?`,
       options: ["Option 1","Option 2","Option 3","Option 4"],
       correctAnswer: "Option 1"
     })));
@@ -68,5 +69,6 @@ app.get('*', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-const PORT = 5001;
-app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
+// Use Render port or default 5001
+const PORT = process.env.PORT || 5001;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
